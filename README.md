@@ -22,6 +22,75 @@
 - **Reading History & Insights:** Tracks repeat lookup counts (`1×`, `2×`, …), relative timestamps, **Learning Streak**, **Lookups Today**, **All-Time Lookups**, and **Most Visited** word.
 - **Keyboard Shortcut:** Press `/` anywhere outside an input to jump straight to search.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Client["Browser Client"]
+        UI["WordAtlas UI (HTML5 / CSS3 / ES6 JS)"]
+        Audio["Audio Player / Web Speech API"]
+        UI --> Audio
+    end
+
+    subgraph Server["Python Backend (Uvicorn + FastAPI)"]
+        SSR["Jinja2 Template (templates/index.html)"]
+        API["REST API Routes (app.py + Pydantic)"]
+        HTTP["Async HTTP Client (httpx)"]
+        Docs["OpenAPI / Swagger (/docs)"]
+        API --> HTTP
+    end
+
+    subgraph Storage["SQLite Database (wordatlas.db)"]
+        Schema["sql/schema.sql"]
+        Tables["Tables: cache, history, saved, daily_activity, meta"]
+        Views["Views: v_top_words, v_pos_breakdown"]
+        Schema --> Tables
+        Tables --> Views
+    end
+
+    External["Free Dictionary API (dictionaryapi.dev)"]
+
+    UI -->|"GET /"| SSR
+    SSR -->|"HTML + WOTD bootstrap"| UI
+    UI -->|"fetch /api/*"| API
+    API -->|"Read / Write"| Tables
+    API -->|"Analytics queries"| Views
+    HTTP -->|"GET /api/v2/entries/en/{word}"| External
+    External -->|"JSON definitions & audio URLs"| HTTP
+    Docs -.->|"Documents"| API
+```
+
+### Lookup & Caching Flow
+
+```mermaid
+sequenceDiagram
+    participant U as User Browser
+    participant F as FastAPI (app.py)
+    participant D as SQLite (wordatlas.db)
+    participant E as Free Dictionary API
+
+    U->>F: GET /api/lookup?word=serendipity
+    F->>D: Check cache table (7-day TTL)
+    alt Fresh cache hit
+        D-->>F: Cached JSON entries
+        F->>D: Update history, daily_activity & cache_hits
+        F-->>U: 200 OK (cached: true)
+    else Cache miss or expired
+        F->>E: Async httpx GET /entries/en/serendipity
+        alt Upstream 200 OK
+            E-->>F: Word entries JSON
+            F->>D: Save to cache, history & daily_activity
+            F-->>U: 200 OK (cached: false)
+        else Upstream 404
+            E-->>F: Not Found
+            F-->>U: 404 JSON error
+        else Network / timeout error
+            F->>D: Return stale cached entry if available
+            F-->>U: 200 OK (stale) or 503 error
+        end
+    end
+```
+
 ## Tech Stack
 
 | Layer | Technology | Purpose |
