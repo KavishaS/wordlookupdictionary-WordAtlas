@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="theme-color" content="#fcf8ed" id="theme-color-meta" />
+        <meta
+            name="description"
+            content="{{ brand }} — {{ tagline }}. A FastAPI + SQLite English dictionary featuring {{ wotd.word }}, pronunciations, examples, synonyms, saved words, and lookup insights."
+        />
+        <title>{{ brand }} — {{ tagline }}</title>
+
+        <!-- Embedded SVG favicon (Atlas Navy + Antique Gold) -->
+        <link
+            rel="icon"
+            type="image/svg+xml"
+            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a2239'/%3E%3Ccircle cx='32' cy='27' r='13' fill='none' stroke='%23c5944e' stroke-width='3'/%3E%3Cpath d='M16 44c5.5-2.5 11-2 16 1 5-3 10.5-3.5 16-1' fill='none' stroke='%23fcf8ed' stroke-width='3.2' stroke-linecap='round'/%3E%3Ccircle cx='46' cy='17' r='3' fill='%23c5944e'/%3E%3C/svg%3E"
+        />
+
+        <!-- Fonts: Cormorant Garamond / Fraunces (premium atlas serif) + Plus Jakarta Sans + JetBrains Mono -->
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+            rel="stylesheet"
+        />
+
+        <script>
+            (function () {
+                try {
+                    var t = localStorage.getItem("wordatlas.theme.v8");
+                    if (t !== "dark" && t !== "light") t = "light";
+                    document.documentElement.setAttribute("data-theme", t);
+                    var m = document.getElementById("theme-color-meta");
+                    if (m) m.setAttribute("content", t === "dark" ? "#0a1a2b" : "#fcf8ed");
+                } catch (e) {}
+            })();
+        </script>
+
+        <link rel="stylesheet" href="/style.css?v={{ asset_version }}" />
+    </head>
+    <body>
+        <audio id="sound" preload="none"></audio>
+
+        <!-- Full-width sticky navbar -->
+        <header class="navbar">
+            <div class="nav-inner">
+                <a href="/" class="brand" id="brand-home" aria-label="{{ brand }} home">
+                    <span class="brand-emblem-wrap" aria-hidden="true">
+                        <img
+                            src="/assets/wordatlas-emblem.png"
+                            alt=""
+                            class="brand-emblem"
+                        />
+                    </span>
+                    <span class="brand-text">
+                        <span class="word-part">Word</span><span class="atlas-part">Atlas</span>
+                    </span>
+                </a>
+
+                <nav class="nav-links" aria-label="Main navigation">
+                    <button type="button" class="nav-item is-active" data-view="explore">
+                        Explore
+                    </button>
+                    <button type="button" class="nav-item" data-view="saved">
+                        Saved
+                        <span class="nav-badge" id="nav-saved-count" hidden>0</span>
+                    </button>
+                    <button type="button" class="nav-item" data-view="history">
+                        History
+                    </button>
+                </nav>
+
+                <button
+                    type="button"
+                    class="theme-toggle"
+                    id="theme-toggle"
+                    aria-label="Toggle dark mode"
+                    title="Toggle theme"
+                >
+                    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                    </svg>
+                    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Dynamic page root (SSR fallback rendered by Jinja2) -->
+        <main id="page-root" class="page-root" aria-live="polite">
+            <noscript>
+                <div class="container subpage-wrap">
+                    <div class="empty-box">
+                        <h2>Word of the Day: {{ wotd.word }}</h2>
+                        <p><em>{{ wotd.pos }}</em> · {{ wotd.phonetic }}</p>
+                        <p>{{ wotd.definition }}</p>
+                    </div>
+                </div>
+            </noscript>
+        </main>
+
+        <div class="sr-only" id="status-region" aria-live="polite"></div>
+
+        <!-- Clean website footer -->
+        <footer class="site-footer">
+            <div class="footer-inner">
+                <div class="footer-brand">
+                    <span class="footer-compass" aria-hidden="true">✦</span>
+                    <span class="word-part">Word</span><span class="atlas-part">Atlas</span>
+                    <span class="footer-tagline">{{ tagline }}</span>
+                </div>
+                <p class="footer-meta">
+                    FastAPI · SQLite · Jinja2
+                    <span class="sep" aria-hidden="true">·</span>
+                    <a href="/docs" target="_blank" rel="noopener noreferrer">API Docs</a>
+                    <span class="sep" aria-hidden="true">·</span>
+                    <a href="https://dictionaryapi.dev/" target="_blank" rel="noopener noreferrer">
+                        Dictionary API
+                    </a>
+                    <span class="sep" aria-hidden="true">·</span>
+                    Press <kbd>/</kbd> to search
+                </p>
+            </div>
+        </footer>
+
+        <div class="toast-region" id="toast-container" aria-live="polite"></div>
+
+        <script>
+            window.__WORDATLAS_BOOTSTRAP__ = {{ wotd | tojson }};
+        </script>
+        <script src="/index.js?v={{ asset_version }}"></script>
+    </body>
+</html>
